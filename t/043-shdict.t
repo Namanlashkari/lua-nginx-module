@@ -2475,3 +2475,33 @@ error
 lua_shared_dict "dogs" is already defined as "dogs"
 --- error_log
 [emerg]
+
+
+
+=== TEST 94: ttl() of an expired entry returns nil and "not found"
+--- http_config
+    lua_shared_dict dogs 1m;
+--- config
+    location = /test {
+        content_by_lua_block {
+            local dogs = ngx.shared.dogs
+            dogs:set("expired", 32, 0.01)
+            dogs:set("live", 33, 60)
+            dogs:set("forever", 34)
+            ngx.sleep(0.1)
+            local ttl, err = dogs:ttl("expired")
+            ngx.say("expired: ", ttl, " ", err)
+            ttl, err = dogs:ttl("live")
+            ngx.say("live: ", ttl > 0 and ttl <= 60, " ", err)
+            ttl, err = dogs:ttl("forever")
+            ngx.say("forever: ", ttl, " ", err)
+        }
+    }
+--- request
+GET /test
+--- response_body
+expired: nil not found
+live: true nil
+forever: 0 nil
+--- no_error_log
+[error]

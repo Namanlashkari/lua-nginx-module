@@ -2036,6 +2036,10 @@ ngx_http_lua_ffi_shdict_get_ttl(ngx_shm_zone_t *zone, u_char *key,
     tp = ngx_timeofday();
     now = (uint64_t) tp->sec * 1000 + tp->msec;
 
+    if (expires <= now) {
+        return NGX_DECLINED;
+    }
+
     return expires - now;
 }
 
